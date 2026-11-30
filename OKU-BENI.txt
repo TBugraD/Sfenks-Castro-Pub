@@ -1,0 +1,19 @@
+APK OLUSTURMA (bilgisayar / Android Studio gerekmez)
+
+1) FIREBASE (ortak kayit icin)
+ - console.firebase.google.com > Proje ekle > Build > Realtime Database > Veritabani olustur (test modu).
+ - Veritabani sayfasindaki adresi kopyala (https://...firebasedatabase.app).
+ - www/index.html icinde  const DB="";  satirini  const DB="ADRESIN";  yap.
+ - Kurallar sekmesi: ".read": true, ".write": true
+
+2) GITHUB
+ - github.com'da ucretsiz hesap ac > New repository (Public veya Private).
+ - "uploading an existing file" ile bu klasorun ICINDEKI her seyi yukle.
+ - .github klasoru gorunmuyorsa: Add file > Create new file > adi:  .github/workflows/build-apk.yml
+   ve icerige build-apk.yml.kopya.txt dosyasinin icindekini yapistir.
+
+3) APK
+ - Depoda Actions sekmesi > "APK Olustur" > yesil tik cikinca ilgili calismaya tikla.
+ - Altta "Artifacts" icindeki rezervasyon-apk dosyasini indir (zip, icinde app-debug.apk).
+ - APK'yi telefona at, kur (bilinmeyen kaynaklara izin ver).
+ - iPhone icin APK yok: siteyi Safari'de acip Paylas > Ana Ekrana Ekle.

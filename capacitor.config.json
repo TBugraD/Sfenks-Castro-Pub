@@ -1,0 +1,6 @@
+{
+  "appId": "com.rezervasyon.app",
+  "appName": "Rezervasyon",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

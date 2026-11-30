@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Rezervasyon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f6f8b">
+<style>
+:root{--bg:#eef2f4;--surf:#fff;--ink:#12262e;--mute:#5b7078;--acc:#1f6f8b;--accink:#fff;--res:#f2b632;--resink:#3a2a00;--line:#d3dde2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1f;--surf:#18292f;--ink:#e8f0f3;--mute:#8fa5ad;--acc:#4fb3d3;--accink:#06222c;--res:#d9a21f;--resink:#1f1600;--line:#2b414a;color-scheme:dark}}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:12px 14px 8px;z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.row{display:flex;gap:8px;align-items:center}
+input[type=date]{flex:1;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink)}
+.count{font-size:13px;color:var(--mute);white-space:nowrap}
+nav{display:flex;gap:6px;margin-top:10px}
+nav button{flex:1;font:inherit;font-weight:700;font-size:20px;padding:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--surf);color:var(--ink)}
+nav button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+main{padding:6px 14px 40px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.t{min-height:74px;border:1.5px solid var(--line);border-radius:12px;background:var(--surf);color:var(--ink);font:inherit;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.t b{font-size:17px}
+.t small{font-size:12px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t.r{background:var(--res);border-color:var(--res);color:var(--resink)}
+.t.r small{color:var(--resink)}
+.t.yan{border-style:dashed}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.open{display:flex}
+.card{max-height:90vh;overflow:auto;width:100%;background:var(--surf);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.card h2{margin:0 0 12px;font-size:22px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.card input{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.step{display:flex;align-items:center;gap:14px}
+.step button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:24px}
+.step span{font-size:24px;font-weight:700;min-width:36px;text-align:center}
+.act{display:flex;gap:8px;margin-top:18px}
+.act button{flex:1;font:inherit;font-weight:600;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.act .ok{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.act .del{color:#c0392b}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><input type="date" id="date"><div class="count" id="count"></div></div>
+  <nav id="tabs"></nav>
+</header>
+<main><div class="grid" id="grid"></div></main>
+
+<div class="sheet" id="sheet">
+  <div class="card">
+    <h2 id="ttl"></h2>
+    <label for="nm">İsim</label>
+    <input type="text" id="nm" autocomplete="off" placeholder="Ad Soyad">
+    <label for="tm">Saat</label>
+    <input type="time" id="tm">
+    <label for="ph">Telefon</label>
+    <input type="tel" id="ph" autocomplete="off" placeholder="05xx xxx xx xx">
+    <label>Kişi sayısı</label>
+    <div class="step"><button id="mi" aria-label="Azalt">−</button><span id="pc">2</span><button id="pl" aria-label="Arttır">+</button></div>
+    <div class="act"><button id="cx">Vazgeç</button><button class="del" id="dl">Sil</button><button class="ok" id="sv">Kaydet</button></div>
+  </div>
+</div>
+
+<script>
+const SEC={
+ "U":["U1","U2","U3","U4","U5","U6","U6 YAN","U7","U7 YAN","U8","U8 YAN","U9","U9 YAN","U10","U10 YAN","U11","U12","U13"],
+ "L":["L1","L2","L3","L4","L5","L6","L7","L8","L10","L11","L12","L13","L14","L15","L16","L17"],
+ "A":["A1","A2","A3","A4","A5","A6","A7"],
+ "Ş":["Ş1","Ş1 YAN","Ş2","Ş2 YAN","Ş3","Ş3 YAN","Ş4","Ş4 YAN","Ş5","Ş5 YAN"]
+};
+const DB="";/* Firebase Realtime Database adresi: ornek https://proje-adi-default-rtdb.europe-west1.firebasedatabase.app */
+const KEY="rezervasyon-v1";
+let data={},cur="U",sel=null,pc=2;
+try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
+async function pull(){if(!DB)return;try{const r=await fetch(DB+"/rez/"+$("date").value+".json");const j=(await r.json())||{};const d={};for(const k in j)d[k.replace(/_/g," ")]=j[k];data[$("date").value]=d;render()}catch(e){}}
+async function put(id,v){if(!DB)return;try{await fetch(DB+"/rez/"+$("date").value+"/"+id.replace(/ /g,"_")+".json",v?{method:"PUT",body:JSON.stringify(v)}:{method:"DELETE"})}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+$("date").value=today();
+const day=()=>data[$("date").value]||(data[$("date").value]={});
+function render(){
+  $("tabs").innerHTML="";
+  Object.keys(SEC).forEach(k=>{const b=document.createElement("button");b.textContent=k;if(k===cur)b.className="on";b.onclick=()=>{cur=k;render()};$("tabs").appendChild(b)});
+  const d=data[$("date").value]||{};
+  $("grid").innerHTML="";
+  SEC[cur].forEach(id=>{
+    const r=d[id],b=document.createElement("button");
+    b.className="t"+(r?" r":"")+(id.includes("YAN")?" yan":"");
+    b.innerHTML="<b>"+id+"</b><small>"+(r?((r.t?r.t+" ":"")+r.n+" · "+r.p+" kişi").replace(/</g,"&lt;"):"Boş")+"</small>";
+    b.onclick=()=>openSheet(id);
+    $("grid").appendChild(b);
+  });
+  const all=Object.values(d);
+  $("count").textContent=all.length+" rezervasyon · "+all.reduce((s,x)=>s+x.p,0)+" kişi";
+}
+function openSheet(id){
+  sel=id;const r=day()[id];
+  $("ttl").textContent=id;$("nm").value=r?r.n:"";$("tm").value=r?r.t||"":"";$("ph").value=r?r.h||"":"";pc=r?r.p:2;$("pc").textContent=pc;
+  $("dl").style.display=r?"":"none";$("sheet").classList.add("open");
+}
+function close(){$("sheet").classList.remove("open")}
+$("mi").onclick=()=>{pc=Math.max(1,pc-1);$("pc").textContent=pc};
+$("pl").onclick=()=>{pc=Math.min(99,pc+1);$("pc").textContent=pc};
+$("cx").onclick=close;
+$("sheet").onclick=e=>{if(e.target===$("sheet"))close()};
+$("sv").onclick=()=>{const n=$("nm").value.trim();if(!n){$("nm").focus();return}const v={n:n,p:pc,t:$("tm").value,h:$("ph").value.trim()};day()[sel]=v;save();put(sel,v);close();render()};
+$("dl").onclick=()=>{delete day()[sel];save();put(sel,null);close();render()};
+$("date").onchange=function(){render();pull()};
+render();pull();setInterval(function(){if(!$("sheet").classList.contains("open"))pull()},5000);
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
