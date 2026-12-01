@@ -72,14 +72,50 @@ const SEC={
  "U":["U1","U2","U3","U4","U5","U6","U6 YAN","U7","U7 YAN","U8","U8 YAN","U9","U9 YAN","U10","U10 YAN","U11","U12","U13"],
  "L":["L1","L2","L3","L4","L5","L6","L7","L8","L10","L11","L12","L13","L14","L15","L16","L17"],
  "A":["A1","A2","A3","A4","A5","A6","A7"],
- "Ş":["Ş1","Ş1 YAN","Ş2","Ş2 YAN","Ş3","Ş3 YAN","Ş4","Ş4 YAN","Ş5","Ş5 YAN"]
+ "Ş":["Ş1","Ş1 YAN","Ş2","Ş2 YAN","Ş3","Ş3 YAN","Ş4","Ş4 YAN","Ş5","Ş5 YAN"],
+ "ÜST":["ÜST1","ÜST2","ÜST3","ÜST4","ÜST5","ÜST6","ÜST7","ÜST8","ÜST9"]
 };
 const DB="https://sfenks-deddc-default-rtdb.firebaseio.com";/* Firebase Realtime Database adresi: ornek https://proje-adi-default-rtdb.europe-west1.firebasedatabase.app */
 const KEY="rezervasyon-v1";
 let data={},cur="U",sel=null,pc=2;
 try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
-async function pull(){if(!DB)return;try{const r=await fetch(DB+"/rez/"+$("date").value+".json");const j=(await r.json())||{};const d={};for(const k in j)d[k.replace(/_/g," ")]=j[k];data[$("date").value]=d;render()}catch(e){}}
+async function pull(){if(!DB){planla();return}try{const r=await fetch(DB+"/rez.json");const j=(await r.json())||{};const n={};for(const dt in j){n[dt]={};for(const k in j[dt])n[dt][k.replace(/_/g," ")]=j[dt][k]}data=n;render();planla()}catch(e){}}
 async function put(id,v){if(!DB)return;try{await fetch(DB+"/rez/"+$("date").value+"/"+id.replace(/ /g,"_")+".json",v?{method:"PUT",body:JSON.stringify(v)}:{method:"DELETE"})}catch(e){}}
+async function temizle(){
+  var t=today(),now=Date.now();
+  for(var k in data){if(k<t)delete data[k]}
+  try{
+    if(DB){
+      var m=(await (await fetch(DB+"/meta/son.json")).json())||0;
+      if(now-m<172800000)return;
+      var all=(await (await fetch(DB+"/rez.json?shallow=true")).json())||{};
+      for(var d in all){if(d<t)await fetch(DB+"/rez/"+d+".json",{method:"DELETE"})}
+      await fetch(DB+"/meta/son.json",{method:"PUT",body:String(now)});
+    }
+    save();
+  }catch(e){}
+}
+var imza="";
+function LN(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications}
+function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%2000000000+1}
+async function izin(){var L=LN();if(!L)return;try{await L.requestPermissions()}catch(e){}}
+async function planla(){
+  var L=LN();if(!L)return;
+  var list=[],now=Date.now(),t=today();
+  for(var dt in data){if(dt<t)continue;var d=data[dt];
+    for(var id in d){var r=d[id];if(!r||!r.t)continue;
+      var at=new Date(dt+"T"+r.t+":00").getTime()-1800000;
+      if(at<=now)continue;
+      list.push({id:hash(dt+id),title:"Rezervasyon "+id+" - "+r.t,body:r.n+" - "+r.p+" kişi",schedule:{at:new Date(at),allowWhileIdle:true}});
+    }}
+  var s=JSON.stringify(list.map(function(x){return [x.id,x.body,+x.schedule.at]}));
+  if(s===imza)return;imza=s;
+  try{
+    var p=await L.getPending();
+    if(p.notifications.length)await L.cancel({notifications:p.notifications});
+    if(list.length)await L.schedule({notifications:list});
+  }catch(e){imza=""}
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -113,7 +149,7 @@ $("sheet").onclick=e=>{if(e.target===$("sheet"))close()};
 $("sv").onclick=()=>{const n=$("nm").value.trim();if(!n){$("nm").focus();return}const v={n:n,p:pc,t:$("tm").value,h:$("ph").value.trim()};day()[sel]=v;save();put(sel,v);close();render()};
 $("dl").onclick=()=>{delete day()[sel];save();put(sel,null);close();render()};
 $("date").onchange=function(){render();pull()};
-render();pull();setInterval(function(){if(!$("sheet").classList.contains("open"))pull()},5000);
+izin();temizle();render();pull();setInterval(function(){if(!$("sheet").classList.contains("open"))pull()},5000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
 </body>
