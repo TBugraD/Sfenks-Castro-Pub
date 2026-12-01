@@ -20,6 +20,27 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Ikon
+        run: |
+          pip install pillow
+          python3 - <<'PYEOF'
+          import os, shutil
+          from PIL import Image, ImageDraw
+          src = Image.open("icon.png").convert("RGB")
+          base = "android/app/src/main/res"
+          shutil.rmtree(base + "/mipmap-anydpi-v26", ignore_errors=True)
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for k, s in sizes.items():
+              d = base + "/mipmap-" + k
+              os.makedirs(d, exist_ok=True)
+              im = src.resize((s, s), Image.LANCZOS)
+              im.save(d + "/ic_launcher.png")
+              r = im.convert("RGBA")
+              m = Image.new("L", (s, s), 0)
+              ImageDraw.Draw(m).ellipse((0, 0, s - 1, s - 1), fill=255)
+              r.putalpha(m)
+              r.save(d + "/ic_launcher_round.png")
+          PYEOF
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
